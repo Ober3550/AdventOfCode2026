@@ -9,23 +9,10 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 )
 
-func main() {
-	// Select target directory from args
-	args := os.Args
-	fmt.Printf("%v\n", args[1])
-	filename := args[1] + "/input.txt"
-
-	// Create the file and get the *os.File handle
-	file, err := os.Open(filename)
-	if err != nil {
-		log.Fatal(err)
-	}
-	// Ensure the file handle is closed when the function exits
-	defer file.Close()
-	fmt.Println("Opened file: ", filename)
-
+func Day1(file *os.File) {
 	// Load file
 	reader := bufio.NewReader(file)
 
@@ -56,7 +43,7 @@ func main() {
 
 	// Iterate over an array of keys and apply a function that compares values
 	sortedKeys := slices.SortedFunc(maps.Keys(idCounts), func(a, b int) int {
-		return idCounts[b] - idCounts[a]
+		return idCounts[a] - idCounts[b]
 	})
 
 	var accum int
@@ -68,5 +55,103 @@ func main() {
 			accum = accum * sortedKeys[i]
 		}
 	}
-	fmt.Printf("Flag: %v", accum)
+	fmt.Printf("Flag: %v\n", accum)
+}
+
+func Day2(file *os.File) {
+	instructions := map[string]int{
+		"r": 0,
+		"o": 1,
+		"y": 2,
+		"g": 3,
+		"b": 4,
+		"v": 5,
+	}
+
+	instructionCounts := make(map[string]int)
+
+	accum := 0
+	prev := 'r'
+	prevIdx := 0
+
+	reader := bufio.NewReader(file)
+	for {
+		curr, _, err := reader.ReadRune()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			panic(err)
+		}
+		if curr == '\n' {
+			break
+		}
+
+		jmp := 0
+		currIdx := instructions[string(curr)]
+		_, exists := instructionCounts[string(curr)]
+		if exists {
+			instructionCounts[string(curr)] = instructionCounts[string(curr)] + 1
+		} else {
+			instructionCounts[string(curr)] = 1
+		}
+
+		// If previous instruction matches current add 6
+		if prev == curr {
+			jmp = 6
+		} else if currIdx < prevIdx {
+			jmp = (6 - prevIdx) + currIdx
+		} else {
+			jmp = (currIdx - prevIdx)
+		}
+
+		//fmt.Printf("Curr: %c Next: %c Dist: %v\n", prev, curr, jmp)
+		accum = accum + jmp
+		prev = curr
+		prevIdx = currIdx
+	}
+
+	fmt.Printf("Robot took %v steps\n", accum)
+
+	order := "rvbgyo"
+	count := 1
+	reordered := ""
+	prev = 'r'
+	for _, r := range order {
+		instruction, exists := instructionCounts[string(r)]
+		if exists {
+			count = count + 5 + 6*(instruction-1)
+			reordered = reordered + strings.Repeat(string(r), instructionCounts[string(r)])
+		} else {
+			fmt.Printf("Missing rune: %c\n", r)
+			count = count - 1
+		}
+	}
+	fmt.Printf("Instruction Counts: %v\n", instructionCounts)
+	fmt.Printf("Rearranged Count: %v\n", count)
+
+	fmt.Println(reordered)
+}
+
+func main() {
+	// Select target directory from args
+	dir := os.Args[1]
+	fmt.Printf("%v\n", dir)
+	filename := dir + "/input.txt"
+
+	// Create the file and get the *os.File handle
+	file, err := os.Open(filename)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Ensure the file handle is closed when the function exits
+	defer file.Close()
+	fmt.Println("Opened file: ", filename)
+
+	if dir == "Day1" {
+		Day1(file)
+	}
+	if dir == "Day2" {
+		Day2(file)
+	}
 }

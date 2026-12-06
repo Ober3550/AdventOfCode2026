@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
+	"slices"
+	"strconv"
 )
 
 func main() {
@@ -25,11 +28,22 @@ func main() {
 
 	// Load file
 	reader := bufio.NewReader(file)
+
+	idCounts := make(map[int]int)
 	for {
 		line, err := reader.ReadString('\n')
 		if len(line) > 0 {
 			// Process line (note: includes '\n' unless at EOF without newline)
-			fmt.Print(line)
+			num, err := strconv.Atoi(line[:len(line)-1])
+			if err != nil {
+				log.Fatal(err)
+			}
+			_, exists := idCounts[num]
+			if exists {
+				idCounts[num] = idCounts[num] + 1
+			} else {
+				idCounts[num] = 1
+			}
 		}
 		if err == io.EOF {
 			break
@@ -39,4 +53,20 @@ func main() {
 			break
 		}
 	}
+
+	// Iterate over an array of keys and apply a function that compares values
+	sortedKeys := slices.SortedFunc(maps.Keys(idCounts), func(a, b int) int {
+		return idCounts[b] - idCounts[a]
+	})
+
+	var accum int
+	for i := 0; i < 5; i++ {
+		fmt.Printf("Key %v: %v Value %v: %v\n", (i + 1), sortedKeys[i], (i + 1), idCounts[sortedKeys[i]])
+		if i == 0 {
+			accum = sortedKeys[i]
+		} else if i < 3 {
+			accum = accum * sortedKeys[i]
+		}
+	}
+	fmt.Printf("Flag: %v", accum)
 }
